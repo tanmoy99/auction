@@ -38,6 +38,7 @@ for (const name of [
   "022_auction_rounds",
   "023_registration_category",
   "024_registration_categories_v2",
+  "026_site_activity",
 ]) {
   await db.exec(await readFile(`supabase/migrations/${name}.sql`, "utf8"));
   console.log(`PASS migration ${name}`);
@@ -572,6 +573,30 @@ await check("migrations 022, 023 and 024 re-run keep every player, team, bid and
   await db.exec(await readFile("supabase/migrations/023_registration_category.sql", "utf8"));
   await db.exec(await readFile("supabase/migrations/024_registration_categories_v2.sql", "utf8"));
   assert.equal(await snapshot(), before);
+});
+await check("visit counter: anyone can add a visit, nobody can read visits through the API", async () => {
+  const v = "00000000-0000-4000-8000-0000000000a1";
+  await as("anon", null, "select public.track_visit($1,'/t/[id]','mobile','google.com')", [v]);
+  await as("anon", null, "select public.track_visit($1,'/t/[id]','mobile',null)", [v]);
+  await as("authenticated", ids.org, "select public.track_visit($1,'/drop table; --','desktop','bad host!')", [v]);
+  const row = (await db.query("select * from public.site_visits where visitor_id=$1", [v])).rows[0];
+  assert.equal(row.pages, 3, "one row per browser per day, pages counted");
+  assert.equal(row.user_id, ids.org, "signed-in visit records the account");
+  assert.equal(row.referrer, "google.com");
+  assert.equal(row.device, "mobile");
+  const pages = Object.fromEntries((await db.query("select page, views from public.page_views_daily")).rows.map((r) => [r.page, r.views]));
+  assert.deepEqual(pages, { "/t/[id]": 2, other: 1 }, "odd page names are stored as 'other'");
+  for (const [role, id] of [["anon", null], ["authenticated", ids.org]]) {
+    await assert.rejects(as(role, id, "select * from public.site_visits"), /permission denied/);
+    await assert.rejects(as(role, id, "select * from public.page_views_daily"), /permission denied/);
+    await assert.rejects(as(role, id, "insert into public.site_visits(day,visitor_id) values (current_date,$1)", [v]), /permission denied/);
+  }
+});
+await check("migration 026 re-run keeps visits and every other row", async () => {
+  const snap = async () => JSON.stringify((await db.query("select * from public.site_visits order by 1,2")).rows) + JSON.stringify((await db.query("select count(*) from public.players")).rows);
+  const before = await snap();
+  await db.exec(await readFile("supabase/migrations/026_site_activity.sql", "utf8"));
+  assert.equal(await snap(), before);
 });
 console.log(`${passed} database checks passed (embedded PostgreSQL; hosted Auth/Storage/Realtime and scheduler untested)`);
 await db.close();

@@ -19,6 +19,11 @@ export default function Privacy() {
         scorer PINs.
       </p>
       <p>
+        To see how many people use CricMitra, each browser keeps a random visitor number. Once a day per browser we count the visit, the
+        type of pages opened (for example &ldquo;match scorecard&rdquo;, never the link itself), phone or computer, the website that sent
+        you and, if you are logged in, your account. Only the site admin sees these counts.
+      </p>
+      <p>
         For registration corrections, photo removal, team login recovery or tournament questions, contact the organiser who provided your
         tournament link first. For anything else, including account access, reach us on the{" "}
         <Link className="text-emerald-700 underline" href="/contact">

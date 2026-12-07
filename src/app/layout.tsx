@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/toast";
 import { SetupBanner } from "@/components/setup-banner";
+import { SiteTracker } from "@/components/site-tracker";
 import { APP_NAME, SITE_URL } from "@/lib/config";
 import "./globals.css";
 
@@ -39,6 +41,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SetupBanner />
         {children}
         <Toaster />
+        <Suspense fallback={null}>
+          <SiteTracker />
+        </Suspense>
       </body>
     </html>
   );

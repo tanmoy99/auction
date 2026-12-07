@@ -11,9 +11,10 @@ import { errorMessage } from "@/lib/format";
 import { useRequireOrganiser } from "@/lib/hooks";
 import { authHeader, supabase } from "@/lib/supabase";
 import type { AdminTournament, AdminUser } from "@/lib/types";
+import { TrackerTab } from "./tracker";
 
 type Overview = { users: AdminUser[]; tournaments: AdminTournament[] };
-type Tab = "tournaments" | "organisers" | "owners";
+type Tab = "tournaments" | "organisers" | "owners" | "tracker";
 type TournamentFilter = "all" | "running" | "setup" | "live" | "completed" | "paused";
 
 const statusLabel = {
@@ -135,10 +136,11 @@ export default function AdminPage() {
     load();
   }
 
-  const tabs: { key: Tab; label: string; count: number }[] = [
+  const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: "tournaments", label: "Tournaments", count: data.tournaments.length },
     { key: "organisers", label: "Organisers", count: organisers.length },
     { key: "owners", label: "Team owners", count: owners.length },
+    { key: "tracker", label: "Tracker" },
   ];
 
   return (
@@ -168,21 +170,21 @@ export default function AdminPage() {
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <nav className="flex gap-1 rounded-lg bg-slate-100 p-1">
+          <nav className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
             {tabs.map((x) => (
               <button
                 key={x.key}
                 onClick={() => setTab(x.key)}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm font-medium transition",
+                  "rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition",
                   tab === x.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
                 )}
               >
-                {x.label} <span className="text-slate-400">{x.count}</span>
+                {x.label} {x.count !== undefined && <span className="text-slate-400">{x.count}</span>}
               </button>
             ))}
           </nav>
-          <div className="relative min-w-48 flex-1">
+          <div className={cn("relative min-w-48 flex-1", tab === "tracker" && "hidden")}>
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or email" className="pl-9" />
           </div>
@@ -265,7 +267,9 @@ export default function AdminPage() {
           </Card>
         )}
 
-        {tab !== "tournaments" && (
+        {tab === "tracker" && <TrackerTab />}
+
+        {(tab === "organisers" || tab === "owners") && (
           <Card className="divide-y divide-slate-100">
             {(tab === "organisers" ? organisers : owners)
               .filter((u) => matches(u.email, u.full_name, ...u.teams.map((x) => x.team)))
